@@ -48,6 +48,7 @@ from stack_hist import (
     format_generator_title,
     format_xsec_ylabel,
     infer_generator_label,
+    tee_stdout,
 )
 
 COLORS: tuple[str, ...] = ("#0033CC", "#CC1111", "#008844", "#CC7700", "#7733AA", "#0088AA")
@@ -467,26 +468,33 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
-    samples: list[tuple[str, pd.DataFrame, str]] = []
-    for item in args.input:
-        if len(item) < 2:
-            parser.error("-i/--input requires FILE and LABEL.")
-        in_path = Path(item[0])
-        label = " ".join(item[1:])
-        samples.append((label, pd.read_parquet(in_path), in_path.name))
-
+    out_dir = resolve_out_dir(args.out)
+    log_path = out_dir / "compare_hist.log"
     var_keys: Sequence[str] | None = TKI_VARS_ORDER if args.tki_only else args.vars
-    plot_compared_dataframes(
-        samples,
-        out_dir=resolve_out_dir(args.out),
-        sample_label=args.label,
-        normalize=not args.no_norm,
-        var_keys=var_keys,
-        xsec=args.xsec,
-        per_nucleon=args.per_nucleon,
-        n_files=args.n_files,
-        subplot=args.subplot,
-    )
+
+    with tee_stdout(log_path):
+        samples: list[tuple[str, pd.DataFrame, str]] = []
+        print(f"[INPUT] samples={len(args.input)}")
+        for item in args.input:
+            if len(item) < 2:
+                parser.error("-i/--input requires FILE and LABEL.")
+            in_path = Path(item[0])
+            label = " ".join(item[1:])
+            print(f"  - {label}: {in_path.resolve()}")
+            samples.append((label, pd.read_parquet(in_path), in_path.name))
+
+        plot_compared_dataframes(
+            samples,
+            out_dir=out_dir,
+            sample_label=args.label,
+            normalize=not args.no_norm,
+            var_keys=var_keys,
+            xsec=args.xsec,
+            per_nucleon=args.per_nucleon,
+            n_files=args.n_files,
+            subplot=args.subplot,
+        )
+        print(f"[LOG] {log_path.resolve()}")
 
 
 if __name__ == "__main__":

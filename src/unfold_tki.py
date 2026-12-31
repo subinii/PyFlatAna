@@ -57,6 +57,7 @@ from stack_hist import (
     format_generator_title,
     format_xsec_ylabel,
     infer_generator_label,
+    tee_stdout,
 )
 from wiener_svd import WienerSVDResult, compute_chi2, wiener_svd
 
@@ -1130,69 +1131,79 @@ def main() -> None:
     first_input = args.prior[0] if args.prior else (args.input[0][0] if args.input else None)
     out_dir = resolve_out_dir(args.out, first_input=first_input)
     det_path = Path(args.detector_file)
+    log_path = out_dir / "unfold_tki.log"
     selected_keys = list(args.vars) if args.vars else (list(TKI_RELEASE_MAP) if args.tki_only else list(RELEASE_VAR_MAP))
-    det_models = [load_detector_model(det_path, key) for key in selected_keys]
 
-    extra_samples: list[tuple[str, pd.DataFrame]] = []
-    if args.prior:
-        prior_label, prior_df = _load_labeled_sample(parser, args.prior, "--prior")
-        if args.input:
-            for item in args.input:
+    with tee_stdout(log_path):
+        print(f"[DETECTOR] {det_path.resolve()}")
+        det_models = [load_detector_model(det_path, key) for key in selected_keys]
+
+        extra_samples: list[tuple[str, pd.DataFrame]] = []
+        if args.prior:
+            print(f"[INPUT] prior: {Path(args.prior[0]).resolve()}")
+            prior_label, prior_df = _load_labeled_sample(parser, args.prior, "--prior")
+            if args.input:
+                for item in args.input:
+                    print(f"[INPUT] extra: {Path(item[0]).resolve()}")
+                    extra_samples.append(_load_labeled_sample(parser, item, "-i/--input"))
+        elif args.input:
+            print(f"[INPUT] primary: {Path(args.input[0][0]).resolve()}")
+            prior_label, prior_df = _load_labeled_sample(parser, args.input[0], "-i/--input")
+            for item in args.input[1:]:
+                print(f"[INPUT] extra: {Path(item[0]).resolve()}")
                 extra_samples.append(_load_labeled_sample(parser, item, "-i/--input"))
-    elif args.input:
-        prior_label, prior_df = _load_labeled_sample(parser, args.input[0], "-i/--input")
-        for item in args.input[1:]:
-            extra_samples.append(_load_labeled_sample(parser, item, "-i/--input"))
-    else:
-        parser.error("Specify -i/--input FILE [LABEL...] (or --prior).")
+        else:
+            parser.error("Specify -i/--input FILE [LABEL...] (or --prior).")
 
-    if args.target:
-        target_label, target_df = _load_labeled_sample(parser, args.target, "--target")
-    else:
-        target_label, target_df = prior_label, prior_df
+        if args.target:
+            print(f"[INPUT] target: {Path(args.target[0]).resolve()}")
+            target_label, target_df = _load_labeled_sample(parser, args.target, "--target")
+        else:
+            target_label, target_df = prior_label, prior_df
 
-    all_labels = " ".join([prior_label, target_label, *(lbl for lbl, _ in extra_samples)])
-    gen_label = infer_generator_label(all_labels) or "GENIE Simulation"
+        all_labels = " ".join([prior_label, target_label, *(lbl for lbl, _ in extra_samples)])
+        gen_label = infer_generator_label(all_labels) or "GENIE Simulation"
 
-    written = run_unfolding_direction(
-        det_models,
-        prior_label,
-        prior_df,
-        target_label,
-        target_df,
-        extra_samples,
-        out_dir=out_dir,
-        c_type=args.c_type,
-        norm_type=args.norm_type,
-        per_nucleon=args.per_nucleon,
-        n_files=args.n_files,
-        no_diagnostics=args.no_diagnostics,
-        gen_label=gen_label,
-        det_path=det_path,
-    )
-
-    if args.bidirectional:
-        rev_dir = out_dir / f"{_slugify(target_label)}__to__{_slugify(prior_label)}"
-        written.extend(
-            run_unfolding_direction(
-                det_models,
-                target_label,
-                target_df,
-                prior_label,
-                prior_df,
-                extra_samples,
-                out_dir=rev_dir,
-                c_type=args.c_type,
-                norm_type=args.norm_type,
-                per_nucleon=args.per_nucleon,
-                n_files=args.n_files,
-                no_diagnostics=args.no_diagnostics,
-                gen_label=gen_label,
-                det_path=det_path,
-            )
+        written = run_unfolding_direction(
+            det_models,
+            prior_label,
+            prior_df,
+            target_label,
+            target_df,
+            extra_samples,
+            out_dir=out_dir,
+            c_type=args.c_type,
+            norm_type=args.norm_type,
+            per_nucleon=args.per_nucleon,
+            n_files=args.n_files,
+            no_diagnostics=args.no_diagnostics,
+            gen_label=gen_label,
+            det_path=det_path,
         )
 
-    print(f"[DONE] Saved {len(written)} PDFs to {out_dir.resolve()}")
+        if args.bidirectional:
+            rev_dir = out_dir / f"{_slugify(target_label)}__to__{_slugify(prior_label)}"
+            written.extend(
+                run_unfolding_direction(
+                    det_models,
+                    target_label,
+                    target_df,
+                    prior_label,
+                    prior_df,
+                    extra_samples,
+                    out_dir=rev_dir,
+                    c_type=args.c_type,
+                    norm_type=args.norm_type,
+                    per_nucleon=args.per_nucleon,
+                    n_files=args.n_files,
+                    no_diagnostics=args.no_diagnostics,
+                    gen_label=gen_label,
+                    det_path=det_path,
+                )
+            )
+
+        print(f"[DONE] Saved {len(written)} PDFs to {out_dir.resolve()}")
+        print(f"[LOG] {log_path.resolve()}")
 
 
 if __name__ == "__main__":

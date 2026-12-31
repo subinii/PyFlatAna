@@ -97,7 +97,7 @@ Place your `*.flat.root` file(s) inside `input/` or list their absolute paths in
     -i output/genie_v3_4_0_tki_n3M/genie_v3_4_0_tki_n3M.parquet "Private GENIE v3.4.0 AR23_20i_00_000"
 ```
 
-Every run prints and saves to `output/<output_label>/<output_label>.log` (alongside `<output_label>.parquet`): `[INPUT]` (filelist and resolved input file paths), `[SELECTION]` (total/selected/efficiency), `[CUTFLOW]` (sequential cut counts), `[MODES]` (per-mode total, selected, efficiency, and share), `[FINAL_STATES]` (per truth-level final-state total, selected, efficiency, and share), `[NORM]` (effective job count `n_eff`), `[SAVED]`, `[PLOTS]`, and `[LOG]`.
+Every run prints and saves to `output/<output_label>/<output_label>.log` (alongside `<output_label>.parquet`): `[INPUT]` (filelist and resolved input file paths), `[SELECTION]` (total/selected/efficiency), `[CUTFLOW]` (sequential cut counts), `[MODES]` (per-mode total, selected, efficiency, and share), `[FINAL_STATES]` (per truth-level final-state total, selected, efficiency, and share), `[NORM]` (effective job count `n_eff`), `[SAVED]`, `[PLOTS]`, and `[LOG]`. Standalone `src/stack_hist.py`, `src/compare_hist.py`, and `src/unfold_tki.py` runs also save `<script>.log` (including `[INPUT]` paths) inside their output folder.
 
 ## Running on HTCondor
 

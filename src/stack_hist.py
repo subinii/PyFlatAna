@@ -8,9 +8,11 @@ error bars, and top-left title / top-right bold generator label).
 from __future__ import annotations
 
 import argparse
-from collections.abc import Sequence
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
-from typing import Literal
+import sys
+from typing import Literal, TextIO
 
 import matplotlib
 
@@ -24,6 +26,35 @@ plt.rcParams["mathtext.fontset"] = "dejavusans"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT_DIR = PROJECT_ROOT / "output"
+
+
+class _TeeStream:
+    """Mirror writes simultaneously to multiple text streams."""
+
+    # Initialize the tee stream with target writable text streams.
+    def __init__(self, *streams: TextIO) -> None:
+        self._streams = streams
+
+    # Write data to all attached streams.
+    def write(self, data: str) -> int:
+        for stream in self._streams:
+            stream.write(data)
+        return len(data)
+
+    # Flush all attached streams.
+    def flush(self) -> None:
+        for stream in self._streams:
+            stream.flush()
+
+
+# Context manager mirroring stdout to both the console and a UTF-8 log file.
+@contextmanager
+def tee_stdout(log_path: Path) -> Generator[None, None, None]:
+    """Duplicate stdout to log_path while still printing to the terminal."""
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_path.open("w", encoding="utf-8") as log_file:
+        with redirect_stdout(_TeeStream(sys.stdout, log_file)):
+            yield
 
 # Plot style matching Genproduction/hists/lib/plot_config.py (800x600 at 100 dpi)
 FIGSIZE = (8.0, 6.0)
@@ -475,19 +506,23 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     args = build_parser().parse_args()
     in_path = Path(args.input)
-    df = pd.read_parquet(in_path)
     out_dir = Path(args.out) if args.out else DEFAULT_OUT_DIR / "plots" / in_path.stem
-    plot_stacked_dataframe(
-        df,
-        out_dir=out_dir,
-        sample_name=in_path.name,
-        sample_label=args.label,
-        normalize=not args.no_norm,
-        var_keys=args.vars,
-        xsec=args.xsec,
-        per_nucleon=args.per_nucleon,
-        n_files=args.n_files,
-    )
+    log_path = out_dir / "stack_hist.log"
+    with tee_stdout(log_path):
+        print(f"[INPUT] {in_path.resolve()}")
+        df = pd.read_parquet(in_path)
+        plot_stacked_dataframe(
+            df,
+            out_dir=out_dir,
+            sample_name=in_path.name,
+            sample_label=args.label,
+            normalize=not args.no_norm,
+            var_keys=args.vars,
+            xsec=args.xsec,
+            per_nucleon=args.per_nucleon,
+            n_files=args.n_files,
+        )
+        print(f"[LOG] {log_path.resolve()}")
 
 
 if __name__ == "__main__":
