@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyflatana"
+version = "0.1.0"
+description = "Vectorized NUISANCE Flat-tree analysis, plotting, and Wiener-SVD unfolding"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "uproot>=5.3",
+    "awkward>=2.6",
+    "numpy>=2.0",
+    "pandas>=2.2.2",
+    "pyarrow>=18.0",
+    "matplotlib>=3.9",
+]
+
+[project.scripts]
+pyflatana = "run:main"
+pyflatana-stack = "stack_hist:main"
+pyflatana-compare = "compare_hist:main"
+pyflatana-unfold = "unfold_tki:main"
+
+[tool.setuptools]
+py-modules = ["analyzer", "compare_hist", "run", "stack_hist", "unfold_tki", "wiener_svd"]
+
+[tool.setuptools.package-dir]
+"" = "src"
