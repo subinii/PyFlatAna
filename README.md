@@ -35,6 +35,7 @@ source .venv/bin/activate
 To recreate the environment from scratch (Python 3.10–3.13 recommended):
 
 ```bash
+git clone https://github.com/subinii/PyFlatAna.git
 python3 -m venv .venv
 .venv/bin/python -m pip install -e .
 ```
