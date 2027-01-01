@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 input/*
 !input/.gitkeep
+!input/data_release-sbnd_numu_cc1p0pi.root
 output/*
 !output/.gitkeep
 .DS_Store
