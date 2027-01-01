@@ -128,11 +128,11 @@ Condor saves:
 `FlatAnalyzer` reads `FlatTree_EVT` and `FlatTree_FLUX` from every input `*.flat.root` file and computes the effective job count automatically:
 
 ```text
-sigma_tot_nucleon = (sum(FlatTree_EVT) / sum(FlatTree_FLUX)) * 1e-38
-n_eff             = sum(Weight * fScaleFactor) / sigma_tot_nucleon
+evt_scale = (sum(FlatTree_EVT) / sum(FlatTree_FLUX)) * 1e-38
+n_eff     = sum(fScaleFactor) / evt_scale
 ```
 
-Each selected event's stored `scale_factor` is already divided by `n_eff`, so both single `hadd`-merged `N`-job files and `N`-file filelists produce consistent flux-averaged differential cross sections without passing `--n-files` manually.
+Because `nuisflat` defines `fScaleFactor = ((EVT / FLUX) * 1e-38) / N_events` per sub-run, summing unweighted `fScaleFactor` recovers the exact effective sub-run count for both GENIE (`Weight = 1`) and weighted generators like GiBUU (`Weight = perweight`, including multi-run `num_runs_SameEnergy` `hadd` outputs). Each selected event's stored `scale_factor` is already divided by `n_eff`, so both `hadd`-merged files and multi-file filelists produce consistent flux-averaged differential cross sections without passing `--n-files` manually.
 
 ## Customizing Selections
 

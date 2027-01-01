@@ -283,18 +283,22 @@ class FlatAnalyzer:
             f_share = (100.0 * f_sel / n_sel) if n_sel > 0 else 0.0
             print(f"  {fs_name:15s} {f_tot:10,} {f_sel:10,} {f_eff:8.2f}% {f_share:9.2f}%")
 
-    # Compute effective number of merged/split generation jobs from FlatTree_EVT and FlatTree_FLUX.
+    # Compute effective number of merged/split nuisflat sub-runs from FlatTree_EVT and FlatTree_FLUX.
     def _compute_n_eff(self, events: ak.Array, n_inputs: int) -> float:
-        """Return effective job count so sum(weight * scale_factor / n_eff) equals sigma per nucleon."""
-        weight = np.asarray(events["Weight"], dtype=np.float64)
-        sf = np.asarray(events["fScaleFactor"], dtype=np.float64)
-        valid_w = np.isfinite(weight) & (weight > 0.0) & np.isfinite(sf)
-        raw_xsec_sum = float(np.sum(weight[valid_w] * sf[valid_w]))
+        """Return effective sub-run count via unweighted sum(fScaleFactor) / ((EVT/FLUX)*1e-38).
 
-        if self.last_evt_int > 0.0 and self.last_flux_int > 0.0 and raw_xsec_sum > 0.0:
-            sigma_tot_nucleon = (self.last_evt_int / self.last_flux_int) * 1e-38
-            if sigma_tot_nucleon > 0.0:
-                return raw_xsec_sum / sigma_tot_nucleon
+        In NUISANCE nuisflat, each sub-run sets fScaleFactor = ((EVT / FLUX) * 1e-38) / N_events,
+        so sum(fScaleFactor) recovers the exact sub-run count for both GENIE (Weight == 1) and
+        weighted generators such as GiBUU (Weight == perweight).
+        """
+        sf = np.asarray(events["fScaleFactor"], dtype=np.float64)
+        valid_sf = np.isfinite(sf) & (sf > 0.0)
+        sf_sum = float(np.sum(sf[valid_sf]))
+
+        if self.last_evt_int > 0.0 and self.last_flux_int > 0.0 and sf_sum > 0.0:
+            evt_scale = (self.last_evt_int / self.last_flux_int) * 1e-38
+            if evt_scale > 0.0:
+                return sf_sum / evt_scale
         return float(max(1, n_inputs))
 
     # Compute angle in [0, 180] deg between paired row vectors (2D or 3D), returning NaN for zero norms.
