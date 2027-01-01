@@ -7,14 +7,14 @@ name = "pyflatana"
 version = "0.1.0"
 description = "Vectorized NUISANCE Flat-tree analysis, plotting, and Wiener-SVD unfolding"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.9"
 dependencies = [
     "uproot>=5.3",
-    "awkward>=2.6",
-    "numpy>=2.0",
+    "awkward>=2.6.4",
+    "numpy>=1.26",
     "pandas>=2.2.2",
-    "pyarrow>=18.0",
-    "matplotlib>=3.9",
+    "pyarrow>=16.0",
+    "matplotlib>=3.8.4",
 ]
 
 [project.scripts]

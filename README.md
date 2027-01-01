@@ -30,13 +30,16 @@ Activate the existing virtual environment:
 ```bash
 git clone https://github.com/subinii/PyFlatAna.git
 cd PyFlatAna
-source .venv/bin/activate
 ```
 
-To recreate the environment from scratch (Python 3.10–3.13 recommended):
+To recreate the environment from scratch (Python 3.9–3.13 supported):
 
 ```bash
-python3 -m venv .venv
+python3 -m venv .venv # Initial venv install (one time)
+source .venv/bin/activate
+
+# Update pip to the latest version
+.venv/bin/python -m pip install -U pip
 .venv/bin/python -m pip install -e .
 ```
 
